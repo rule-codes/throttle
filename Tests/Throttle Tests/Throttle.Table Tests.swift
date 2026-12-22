@@ -89,6 +89,15 @@ extension `Throttle Tests`.`A table keeps many keys and forgets the idle ones` {
     }
 
     @Test
+    func `a held key stays refused past the forgetting span, with no backoff`() throws {
+        var table = Throttle.Table<String, Moment>(try Self.limits())
+        let until = Moment(Duration.seconds(2000).attoseconds)
+        table.hold("key", until: until, at: Moment(0))
+        #expect(table.attempt(for: "key", at: until.before).verdict == .refused(retry: until))
+        #expect(table.attempt(for: "key", at: until).admitted)
+    }
+
+    @Test
     func `a table never goes back in time`() throws {
         var table = Throttle.Table<String, Moment>(try Self.limits())
         let late = Moment(Duration.seconds(100).attoseconds)

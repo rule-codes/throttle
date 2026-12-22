@@ -71,7 +71,7 @@ extension Throttle.Table {
     @inlinable
     @discardableResult
     public mutating func penalise(_ key: Key, at instant: Instant) -> Instant {
-        guard let backoff else { preconditionFailure("a table with no backoff has no penalties") }
+        guard let backoff else { preconditionFailure() }
         let (origin, now) = settle(instant)
         let until = update(key, at: now) { stamps, offset in
             (Throttle.strike(at: now, under: backoff, in: &stamps, from: offset), true)

@@ -38,7 +38,7 @@ extension Throttle.State {
     @inlinable
     @discardableResult
     public mutating func penalise(at instant: Instant) -> Instant {
-        guard let backoff else { preconditionFailure("a state with no backoff has no penalties") }
+        guard let backoff else { preconditionFailure() }
         let origin = start(at: instant)
         let until = Throttle.strike(at: origin.duration(to: instant).attoseconds, under: backoff, in: &stamps, from: 0)
         return origin.advanced(by: Duration(attoseconds: until))
