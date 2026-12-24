@@ -1,17 +1,36 @@
 # throttle
 
-Use this package when something must not happen faster than a rate: requests from a client, sign-in attempts, calls to someone else's API. Start from `Throttle`, a steady rate and a burst on top of it, and ask "may this happen, at this cost, at this instant?". One key's state is `Throttle.State`, and many keys' states are `Throttle.Table`, which forgets idle keys by itself. Both are plain values with no lock and no clock: you pass the instant in, so a test runs any scenario exactly and at once. To share a table between tasks, use `Clock.Limiter` from the `Clock Throttle` target of clock, which holds it under one lock and reads a clock; a caller that must stay under someone else's limit waits there with `admission`. An HTTP answer (429 with `Retry-After`) belongs to the HTTP packages, and grouping an IPv6 client by its /64 belongs to the address type: give the throttle the key you want counted. When you need a steady rate of ticks in time rather than a bound on how often something happens, use `Rate` from rate.
+Use this package when you must limit how often something happens: for example, to allow a caller ten requests a minute, or to wait twice as long after each failed attempt.
 
-## Laws
+Class: atom.
 
-- A throttle is `count` units in every `period`, and a `burst`, which is `count` unless said. `Throttle(_:per:burst:)` fails with `.nonpositive` unless all three are above zero, and with `.overflow` when a term is too large to keep exactly. Equal fractions are equal throttles: 60 in 2 seconds is 30 in 1. `count` and `period` give the fraction back in lowest terms, with the period in whole attoseconds: 60 in 2 seconds is 3 in 100 milliseconds.
-- Exact, not approximate. Over any stretch of time of length `t`, a key is admitted at most `count × t / period + burst` units, and a key that takes each unit as soon as it may gets exactly that. Nothing is a window, so no edge lets a key spend twice. Nothing rounds: a rate whose units do not come a whole number of attoseconds apart, such as 3 a second, is kept to the fraction of an attosecond.
-- One decision in one step. `attempt` checks and records together and never suspends. A refusal consumes nothing. A cost of nothing only reads. A cost above a burst is `.impossible`: no instant admits it.
-- A decision says why: its `verdict`, the units that `remaining`, the first instant the key is `full` again, and for a refusal the first instant to `retry` at, which is the instant for RFC 9110's `Retry-After`. Each is exact to the attosecond: the attempt is admitted at `retry` and not one attosecond before. The IETF `RateLimit` header fields are a draft and are not here.
-- Several throttles at once admit only when every one admits, and then consume from all; otherwise from none. `remaining` is the least any throttle leaves, `full` the latest, and `retry` the first instant that every throttle admits.
-- A key's state is a fixed size: one instant and a fraction for each throttle, and one more for a hold. A decision is constant work for each throttle.
-- Time is an input. A `Throttle.State` reads an earlier instant as it is given: the key then owes more. A `Throttle.Table` never goes back: an instant before the latest it has seen is read as that latest.
-- A key that owes nothing and is not held is the same as a key never seen. A table keeps the keys of this span and of the one before, a span lasting as long as any key takes to owe nothing again, and lets a whole span go at once. So forgetting changes no decision, costs constant time for each key kept, and a table holds only keys that consumed, were held or were struck in its last two spans. A key that was only read or refused is not kept at all.
-- `hold` refuses every attempt for a key until an instant, as a server's `Retry-After` asks, and never shortens a longer hold. In a table no key is forgotten before the latest hold ends.
-- `Throttle.Backoff` is the penalty for failures in a row: `penalise` holds a key for `first`, then twice as long each time, up to `ceiling`. Strikes are forgotten by `forgive`, or once the key has been free for `ceiling`. `penalise` traps where no backoff was given.
-- `Throttle`, `Throttle.State` and `Throttle.Table` are the same everywhere, Embedded Swift included.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/throttle", branch: "main")`
+- `.product(name: "Throttle", package: "throttle")`
+
+## Products
+
+- `Throttle` (library)
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### Throttle
+
+- `Throttle` (struct)
+- `Throttle.Backoff` (struct)
+- `Throttle.Decision` (struct)
+- `Throttle.Error` (enum)
+- `Throttle.State` (struct)
+- `Throttle.Table` (struct)
+- `Throttle.Verdict` (enum)
