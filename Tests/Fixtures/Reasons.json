@@ -159,5 +159,19 @@
     "claim": "precondition",
     "reason": "The instants must be ones whose distance the caller's own type can count, and the instant the decision names must have a value in it: InstantProtocol fixes duration(to:) and advanced(by:), which can neither throw nor return nothing. Exit tests hold both boundaries.",
     "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.Ledger.swift Throttle.Ledger.cut condition",
+    "digest": "f504dddd4e972f91",
+    "claim": "unnoticeable",
+    "reason": "With the condition negated the row of a key that is not kept stays behind at the end of the stamps. No entry of `index` names it and the next row starts after it, so every decision and the count are the same; only memory is freed later, at the next turn.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.Table.swift Throttle.Table.update call",
+    "digest": "a35bf4360ec0c62f",
+    "claim": "unnoticeable",
+    "reason": "Without this call the row of a key that is not kept stays behind at the end of the stamps. No entry of `index` names it and the next row starts after it, so every decision and the count are the same; only memory is freed later, at the next turn.",
+    "writer": 9893
   }
 ]

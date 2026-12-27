@@ -147,4 +147,13 @@ extension `Throttle Tests`.`A key under several limits, holds and strikes` {
         #expect(state.attempt(at: Moment(-.max)).verdict == .refused(retry: Moment(.max)))
         #expect(state.penalise(at: Moment(-.max)) == Moment(.max))
     }
+
+    @Test
+    func `a hold that ends as it starts changes nothing, so strikes are forgotten when they would have been`() throws {
+        let backoff = try Throttle.Backoff(first: .seconds(1), ceiling: .seconds(8))
+        var state = Throttle.State<Moment>([], backoff: backoff)
+        #expect(state.penalise(at: Self.second(0)) == Self.second(1))
+        state.hold(until: Self.second(5), at: Self.second(5))
+        #expect(state.penalise(at: Self.second(10)) == Self.second(11))
+    }
 }
