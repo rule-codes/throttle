@@ -10,7 +10,7 @@ extension Throttle {
         var origin: Instant?
 
         @usableFromInline
-        var stamps: [Stamp] = []
+        var stamps = Ledger()
 
         public init(_ limits: [Throttle], backoff: Backoff? = nil) {
             self.limits = limits
@@ -22,38 +22,38 @@ extension Throttle {
 extension Throttle.State {
     @inlinable
     public mutating func attempt(_ cost: Cardinal = .one, at instant: Instant) -> Throttle.Decision<Instant> {
-        let origin = start(at: instant)
-        let now = origin.duration(to: instant).attoseconds
+        let (origin, now) = start(at: instant)
         let reading = Throttle.decide(Int(clamping: cost), at: now, under: limits, in: &stamps, from: 0)
         return Throttle.Decision(reading, from: origin, unlimited: limits.isEmpty)
     }
 
     @inlinable
     public mutating func hold(until instant: Instant, at now: Instant) {
-        let origin = start(at: now)
-        let (until, now) = (origin.duration(to: instant).attoseconds, origin.duration(to: now).attoseconds)
+        let (origin, now) = start(at: now)
+        let until = Throttle.elapsed(from: origin, to: instant)
         _ = Throttle.bar(until: until, at: now, under: backoff, in: &stamps, from: 0)
     }
 
     @inlinable
     @discardableResult
-    public mutating func penalise(at instant: Instant) -> Instant {
-        guard let backoff else { preconditionFailure() }
-        let origin = start(at: instant)
-        let until = Throttle.strike(at: origin.duration(to: instant).attoseconds, under: backoff, in: &stamps, from: 0)
-        return origin.advanced(by: Duration(attoseconds: until))
+    public mutating func penalise(at instant: Instant) -> Instant? {
+        guard let backoff else { return nil }
+        let (origin, now) = start(at: instant)
+        let until = Throttle.strike(at: now, under: backoff, in: &stamps, from: 0)
+        return Throttle.instant(from: origin, after: until)
     }
 
     @inlinable
     public mutating func forgive() {
-        if !stamps.isEmpty { stamps[0].part = 0 }
+        if origin != nil { stamps[0].part = 0 }
     }
 
     @inlinable
-    mutating func start(at instant: Instant) -> Instant {
-        if let origin { return origin }
+    mutating func start(at instant: Instant) -> (origin: Instant, now: Int128) {
+        if let origin { return (origin, Throttle.present(from: origin, at: instant)) }
         origin = instant
-        stamps = Array(repeating: Throttle.Stamp(instant: 0), count: limits.count + 1)
-        return instant
+        stamps.reserve(limits.count + 1)
+        stamps.append(limits, at: 0)
+        return (instant, 0)
     }
 }

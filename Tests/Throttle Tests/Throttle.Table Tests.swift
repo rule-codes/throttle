@@ -106,4 +106,49 @@ extension `Throttle Tests`.`A table keeps many keys and forgets the idle ones` {
         #expect(again.verdict == .refused(retry: late.advanced(by: .seconds(12))))
         #expect(again == table.attempt(for: "key", at: late))
     }
+
+    @Test
+    func `a held key stays refused while the idle keys around it are forgotten`() throws {
+        var table = Throttle.Table<String, Moment>(try Self.limits())
+        let until = Moment(Duration.seconds(10_000).attoseconds)
+        table.hold("key", until: until, at: Moment(0))
+        for step in [3700, 7400] as [Int64] {
+            #expect(table.attempt(for: "other", at: Moment(Duration.seconds(step).attoseconds)).admitted)
+        }
+        #expect(table.attempt(for: "key", at: Moment(Duration.seconds(7500).attoseconds)).verdict == .refused(retry: until))
+        table.hold("key", until: Moment(.max), at: until)
+        #expect(table.attempt(for: "key", at: Moment(.max)).verdict == .refused(retry: Moment(.max)))
+    }
+
+    @Test
+    func `the furthest hold keeps a key and its strikes, with the longest backoff`() throws {
+        let most = Duration(attoseconds: .max / 4)
+        var table = Throttle.Table<String, Moment>([], backoff: try Throttle.Backoff(first: most, ceiling: most))
+        #expect(table.penalise("key", at: Moment(0)) == Moment(most.attoseconds))
+        table.hold("key", until: Moment(.max), at: Moment(1))
+        #expect(table.penalise("key", at: Moment(.max)) == Moment(.max))
+        #expect(table.attempt(for: "key", at: Moment(.max)).verdict == .refused(retry: Moment(.max)))
+        #expect(table.count == 1)
+    }
+
+    @Test
+    func `a forgiven key starts its strikes again, and a strike without a backoff holds nobody`() throws {
+        let backoff = try Throttle.Backoff(first: .seconds(1), ceiling: .seconds(60))
+        var table = Throttle.Table<String, Moment>([], backoff: backoff)
+        #expect(table.penalise("key", at: Moment(0)) == Moment(Duration.seconds(1).attoseconds))
+        #expect(table.penalise("key", at: Moment(0)) == Moment(Duration.seconds(2).attoseconds))
+        table.forgive("key")
+        let later = Moment(Duration.seconds(2).attoseconds)
+        #expect(table.penalise("key", at: later) == Moment(Duration.seconds(3).attoseconds))
+        var plain = Throttle.Table<String, Moment>(try Self.limits())
+        #expect(plain.penalise("key", at: Moment(0)) == nil)
+        #expect(plain.count == 0)
+    }
+
+    @Test
+    func `a hold that ends as it starts keeps no key`() throws {
+        var table = Throttle.Table<String, Moment>(try Self.limits())
+        table.hold("key", until: Moment(0), at: Moment(0))
+        #expect(table.count == 0)
+    }
 }

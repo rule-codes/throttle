@@ -7,19 +7,19 @@ extension Throttle {
         public let backoff: Backoff?
 
         @usableFromInline
-        let horizon: Duration
+        let horizon: Int128
 
         @usableFromInline
         var index: [Key: Int] = [:]
 
         @usableFromInline
-        var stamps: [Stamp] = []
+        var stamps = Ledger()
 
         @usableFromInline
         var former: [Key: Int] = [:]
 
         @usableFromInline
-        var relics: [Stamp] = []
+        var relics = Ledger()
 
         @usableFromInline
         var carried = 0
@@ -36,8 +36,8 @@ extension Throttle {
         public init(_ limits: [Throttle], backoff: Backoff? = nil) {
             self.limits = limits
             self.backoff = backoff
-            self.horizon = limits.reduce((backoff?.ceiling ?? .zero) * 2) { max($0, $1.recovery) }
-            self.due = horizon.attoseconds
+            self.horizon = limits.reduce((backoff?.ceiling.attoseconds ?? 0) &* 2) { max($0, $1.recovery.attoseconds) }
+            self.due = horizon
         }
     }
 }
@@ -59,24 +59,27 @@ extension Throttle.Table {
     @inlinable
     public mutating func hold(_ key: Key, until instant: Instant, at now: Instant) {
         let (origin, now) = settle(now)
-        let until = origin.duration(to: instant).attoseconds
+        let until = Throttle.elapsed(from: origin, to: instant)
         let backoff = backoff
         let held = update(key, at: now) { stamps, offset in
             let changed = Throttle.bar(until: until, at: now, under: backoff, in: &stamps, from: offset)
             return (changed, changed)
         }
-        if held { due = max(due, until + (backoff?.ceiling.attoseconds ?? 0)) }
+        if held {
+            let end = until.addingReportingOverflow(backoff?.ceiling.attoseconds ?? 0)
+            due = end.overflow ? .max : max(due, end.partialValue)
+        }
     }
 
     @inlinable
     @discardableResult
-    public mutating func penalise(_ key: Key, at instant: Instant) -> Instant {
-        guard let backoff else { preconditionFailure() }
+    public mutating func penalise(_ key: Key, at instant: Instant) -> Instant? {
+        guard let backoff else { return nil }
         let (origin, now) = settle(instant)
         let until = update(key, at: now) { stamps, offset in
             (Throttle.strike(at: now, under: backoff, in: &stamps, from: offset), true)
         }
-        return origin.advanced(by: Duration(attoseconds: until))
+        return Throttle.instant(from: origin, after: until)
     }
 
     @inlinable
@@ -94,15 +97,12 @@ extension Throttle.Table {
 
 extension Throttle.Table {
     @inlinable
-    var stride: Int { limits.count + 1 }
-
-    @inlinable
     mutating func settle(_ instant: Instant) -> (origin: Instant, now: Int128) {
         guard let origin else {
             self.origin = instant
             return (instant, 0)
         }
-        let now = max(latest, origin.duration(to: instant).attoseconds)
+        let now = max(latest, Throttle.present(from: origin, at: instant))
         latest = now
         if now >= due { turn(at: now) }
         return (origin, now)
@@ -113,32 +113,32 @@ extension Throttle.Table {
         former = index
         relics = stamps
         index = Dictionary(minimumCapacity: former.count)
-        stamps = []
-        stamps.reserveCapacity(relics.count)
+        stamps = Throttle.Ledger()
+        stamps.reserve(relics.count)
         carried = 0
-        due = now + horizon.attoseconds
+        due = now &+ horizon
     }
 
     @inlinable
     mutating func update<Result>(
         _ key: Key,
         at now: Int128,
-        _ body: (inout [Throttle.Stamp], Int) -> (result: Result, changed: Bool)
+        _ body: (inout Throttle.Ledger, Int) -> (result: Result, changed: Bool)
     ) -> Result {
         if let offset = index[key] { return body(&stamps, offset).result }
         let offset = stamps.count
         let old = former[key]
         if let old {
-            stamps.append(contentsOf: relics[old..<old + stride])
+            stamps.append(limits, of: relics, from: old)
         } else {
-            stamps.append(contentsOf: repeatElement(Throttle.Stamp(instant: now), count: stride))
+            stamps.append(limits, at: now)
         }
         let outcome = body(&stamps, offset)
         if outcome.changed {
             index[key] = offset
             if old != nil { carried += 1 }
         } else {
-            stamps.removeLast(stride)
+            stamps.cut(to: offset)
         }
         return outcome.result
     }

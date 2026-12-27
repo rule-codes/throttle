@@ -1,0 +1,163 @@
+[
+  {
+    "place": "Sources/Throttle/Throttle.State.swift hold call",
+    "digest": "f0202fdada79862a-848e7ef3d6fa8310",
+    "claim": "precondition",
+    "reason": "elapsed(from:to:) and present(from:at:) call duration(to:), which InstantProtocol fixes and which can neither throw nor return nothing. The distance from the first instant to the instant given must fit in Int128 attoseconds, as the caller's own type counts it; an exit test holds the boundary, one attosecond past Int128.max.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.State.swift start call",
+    "digest": "4300282de84603d3-38176f4fcd3e600f",
+    "claim": "precondition",
+    "reason": "elapsed(from:to:) and present(from:at:) call duration(to:), which InstantProtocol fixes and which can neither throw nor return nothing. The distance from the first instant to the instant given must fit in Int128 attoseconds, as the caller's own type counts it; an exit test holds the boundary, one attosecond past Int128.max.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.Table.swift hold call",
+    "digest": "8bff9b53f2c0b4de-6411f438ea7b376a",
+    "claim": "precondition",
+    "reason": "elapsed(from:to:) and present(from:at:) call duration(to:), which InstantProtocol fixes and which can neither throw nor return nothing. The distance from the first instant to the instant given must fit in Int128 attoseconds, as the caller's own type counts it; an exit test holds the boundary, one attosecond past Int128.max.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.Table.swift settle call",
+    "digest": "2d82216d74931b5b-1743933cda087d44",
+    "claim": "precondition",
+    "reason": "elapsed(from:to:) and present(from:at:) call duration(to:), which InstantProtocol fixes and which can neither throw nor return nothing. The distance from the first instant to the instant given must fit in Int128 attoseconds, as the caller's own type counts it; an exit test holds the boundary, one attosecond past Int128.max.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.Ledger.swift subscript index",
+    "digest": "12a38720d2e5032b-9666ef763b3b7a07",
+    "claim": "safe",
+    "reason": "The subscript is internal, and its callers hand on 0 after `start` appended the row, or an offset that `update` took from `index`, from `former`, or from the count before it appended a row, plus 1 and an index of `limits`. A row is appended whole by `append(_:at:)` and `append(_:of:from:)`: one stamp and one for each limit.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.Ledger.swift subscript index",
+    "digest": "7590c249952c4d52-9666ef763b3b7a07",
+    "claim": "safe",
+    "reason": "The subscript is internal, and its callers hand on 0 after `start` appended the row, or an offset that `update` took from `index`, from `former`, or from the count before it appended a row, plus 1 and an index of `limits`. A row is appended whole by `append(_:at:)` and `append(_:of:from:)`: one stamp and one for each limit.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.swift instant index",
+    "digest": "2b3146a54ba848dd-34306499972bbd0e",
+    "claim": "precondition",
+    "reason": "InstantProtocol fixes this requirement, which can neither throw nor return nothing. The first instant must have a value that much later; the attoseconds handed over are at most Int128.max / 2 past it, or the end of a hold the caller gave. An exit test holds the boundary.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.swift divisor arithmetic",
+    "digest": "7ad325e7407901bd-83933a8c127cd0ea",
+    "claim": "safe",
+    "reason": "The only caller, `divisor`, takes this branch only where `second` is not 0: the condition before it returns `first` then.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.swift split arithmetic",
+    "digest": "950b46b71bf1557c",
+    "claim": "safe",
+    "reason": "`units` is written only in `init(_:per:burst:)`, as the count divided by a divisor of it, and the guard there keeps the count above zero, so it is at least 1.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.swift fit arithmetic",
+    "digest": "723659f14f1aa007-0359f9824d8fd685",
+    "claim": "safe",
+    "reason": "`span` is written only in `init(_:per:burst:)`, as the period divided by a divisor of it, and the guard there keeps the period above zero, so it is at least 1.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.swift fit arithmetic",
+    "digest": "c4699ae8513d416e-0359f9824d8fd685",
+    "claim": "safe",
+    "reason": "`span` is written only in `init(_:per:burst:)`, as the period divided by a divisor of it, and the guard there keeps the period above zero, so it is at least 1.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.State.swift attempt call",
+    "digest": "eec303fc5665208e-30498ddd48fa7138",
+    "claim": "precondition",
+    "reason": "The instants must be ones whose distance the caller's own type can count, and the instant the decision names must have a value in it: InstantProtocol fixes duration(to:) and advanced(by:), which can neither throw nor return nothing. Exit tests hold both boundaries.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.State.swift hold call",
+    "digest": "1a3010c33e5308f1",
+    "claim": "precondition",
+    "reason": "The instants must be ones whose distance the caller's own type can count, and the instant the decision names must have a value in it: InstantProtocol fixes duration(to:) and advanced(by:), which can neither throw nor return nothing. Exit tests hold both boundaries.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.State.swift penalise call",
+    "digest": "f15e92e290523643",
+    "claim": "precondition",
+    "reason": "The instants must be ones whose distance the caller's own type can count, and the instant the decision names must have a value in it: InstantProtocol fixes duration(to:) and advanced(by:), which can neither throw nor return nothing. Exit tests hold both boundaries.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.Table.swift attempt call",
+    "digest": "19f9dc2a4a3755a0-c03c5bc0b9ca6686",
+    "claim": "precondition",
+    "reason": "The instants must be ones whose distance the caller's own type can count, and the instant the decision names must have a value in it: InstantProtocol fixes duration(to:) and advanced(by:), which can neither throw nor return nothing. Exit tests hold both boundaries.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.Table.swift hold call",
+    "digest": "57b73fe1c5a20661-42d8c30273486cc5",
+    "claim": "precondition",
+    "reason": "The instants must be ones whose distance the caller's own type can count, and the instant the decision names must have a value in it: InstantProtocol fixes duration(to:) and advanced(by:), which can neither throw nor return nothing. Exit tests hold both boundaries.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.Table.swift penalise call",
+    "digest": "4d2c0f70976fa970-42d8c30273486cc5",
+    "claim": "precondition",
+    "reason": "The instants must be ones whose distance the caller's own type can count, and the instant the decision names must have a value in it: InstantProtocol fixes duration(to:) and advanced(by:), which can neither throw nor return nothing. Exit tests hold both boundaries.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.Decision.swift init call",
+    "digest": "26f58e0ab09ac6f4-956ac5a3bb338e06",
+    "claim": "precondition",
+    "reason": "The instants must be ones whose distance the caller's own type can count, and the instant the decision names must have a value in it: InstantProtocol fixes duration(to:) and advanced(by:), which can neither throw nor return nothing. Exit tests hold both boundaries.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.Decision.swift init call",
+    "digest": "073c58f0e342993a-956ac5a3bb338e06",
+    "claim": "precondition",
+    "reason": "The instants must be ones whose distance the caller's own type can count, and the instant the decision names must have a value in it: InstantProtocol fixes duration(to:) and advanced(by:), which can neither throw nor return nothing. Exit tests hold both boundaries.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.State.swift penalise call",
+    "digest": "d6ed817b95f29962-c825f9a728fa31ac",
+    "claim": "precondition",
+    "reason": "The instants must be ones whose distance the caller's own type can count, and the instant the decision names must have a value in it: InstantProtocol fixes duration(to:) and advanced(by:), which can neither throw nor return nothing. Exit tests hold both boundaries.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.Table.swift penalise call",
+    "digest": "e9e96138e49f0c5e-cbea7904e1108a7e",
+    "claim": "precondition",
+    "reason": "The instants must be ones whose distance the caller's own type can count, and the instant the decision names must have a value in it: InstantProtocol fixes duration(to:) and advanced(by:), which can neither throw nor return nothing. Exit tests hold both boundaries.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.State.swift attempt call",
+    "digest": "36f66094e4f57249-5d5a92bc44468642",
+    "claim": "precondition",
+    "reason": "The instants must be ones whose distance the caller's own type can count, and the instant the decision names must have a value in it: InstantProtocol fixes duration(to:) and advanced(by:), which can neither throw nor return nothing. Exit tests hold both boundaries.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.Table.swift attempt call",
+    "digest": "2a1b6c83c91cb685-842433950f5a7696",
+    "claim": "precondition",
+    "reason": "The instants must be ones whose distance the caller's own type can count, and the instant the decision names must have a value in it: InstantProtocol fixes duration(to:) and advanced(by:), which can neither throw nor return nothing. Exit tests hold both boundaries.",
+    "writer": 9893
+  }
+]

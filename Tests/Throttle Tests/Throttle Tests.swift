@@ -30,6 +30,9 @@ extension `Throttle Tests`.`A limit admits a rate and a burst, exactly` {
         #expect(throws: Throttle.Error.nonpositive) { try Throttle(1, per: .seconds(1), burst: 0) }
         #expect(throws: Throttle.Error.overflow) { try Throttle(1, per: .seconds(1_000_000_000_000), burst: .max) }
         #expect(throws: Throttle.Error.overflow) { try Throttle(.max, per: .seconds(1)) }
+        #expect(throws: Throttle.Error.overflow) { try Throttle(1, per: Duration(attoseconds: .max / 4 + 1)) }
+        #expect(try Throttle(1, per: Duration(attoseconds: .max / 4)).recovery == Duration(attoseconds: .max / 4))
+        #expect(try Throttle(Cardinal(UInt(Int.max)), per: .seconds(1), burst: 1).recovery == Duration(attoseconds: 1))
         #expect(try Throttle(60, per: .seconds(2), burst: 5) == Throttle(30, per: .seconds(1), burst: 5))
         #expect(try Throttle(60, per: .seconds(2), burst: 5) != Throttle(30, per: .seconds(1), burst: 6))
         #expect(try Throttle(5, per: .seconds(60)).burst == 5)
@@ -50,26 +53,76 @@ extension `Throttle Tests`.`A limit admits a rate and a burst, exactly` {
         var bucket = try Bucket(limit)
         var state = Throttle.State<Moment>([limit])
         for (instant, cost) in dice.arrivals(250, under: limit) {
-            let lawful = bucket.admits(cost, at: instant)
-            let decision = state.attempt(Cardinal(UInt(cost)), at: instant)
-            if lawful { bucket.consume(cost, at: instant) }
-            #expect(decision.admitted == lawful)
-            #expect(Integer(Int(clamping: decision.remaining)) == bucket.remaining(at: instant))
-            #expect(bucket.owed(at: decision.full) == .zero)
-            #expect(decision.full == instant || bucket.owed(at: decision.full.before) > .zero)
-            switch decision.verdict {
-            case .admitted:
-                break
-
-            case .refused(let retry):
-                #expect(retry > instant)
-                #expect(bucket.admits(cost, at: retry))
-                #expect(!bucket.admits(cost, at: retry.before))
-
-            case .impossible:
-                #expect(Cardinal(UInt(cost)) > limit.burst)
-            }
+            Self.expect(state.attempt(Cardinal(UInt(cost)), at: instant), of: cost, at: instant, under: limit, in: &bucket)
         }
+    }
+
+    static func expect(
+        _ decision: Throttle.Decision<Moment>,
+        of cost: Int,
+        at instant: Moment,
+        under limit: Throttle,
+        in bucket: inout Bucket
+    ) {
+        let lawful = bucket.admits(cost, at: instant)
+        if lawful { bucket.consume(cost, at: instant) }
+        #expect(decision.admitted == lawful)
+        #expect(Integer(Int(clamping: decision.remaining)) == bucket.remaining(at: instant))
+        #expect(bucket.owed(at: decision.full) == .zero)
+        #expect(decision.full == instant || bucket.owed(at: decision.full.before) > .zero)
+        switch decision.verdict {
+        case .admitted:
+            break
+
+        case .refused(let retry):
+            #expect(retry > instant)
+            #expect(bucket.admits(cost, at: retry))
+            #expect(!bucket.admits(cost, at: retry.before))
+
+        case .impossible:
+            #expect(Cardinal(UInt(cost)) > limit.burst)
+        }
+    }
+
+    static let reach = Int128.max / 4
+
+    static func extremes() throws -> [Throttle] {
+        try [
+            Throttle(1, per: Duration(attoseconds: reach)),
+            Throttle(3, per: Duration(attoseconds: reach / 3), burst: 2),
+            Throttle(Cardinal(UInt(Int.max)), per: .seconds(1)),
+            Throttle(Cardinal(UInt(Int.max)), per: .seconds(4), burst: 1),
+            Throttle(1, per: Duration(attoseconds: 1), burst: Cardinal(UInt(Int.max))),
+        ]
+    }
+
+    @Test(arguments: try extremes(), [UInt64](0..<4))
+    func `the largest limits decide as their law does, up to the furthest instant a table tells apart`(
+        limit: Throttle,
+        seed: UInt64
+    ) throws {
+        var dice = Dice(seed: seed)
+        var bucket = try Bucket(limit)
+        var state = Throttle.State<Moment>([limit])
+        let between = (0..<60).map { _ in Int128.random(in: 0...Self.reach, using: &dice) }
+        let near = (0..<20).map { _ in Int128.random(in: 0...limit.period.attoseconds, using: &dice) }
+        for offset in ([0, 0, 1, Self.reach - 1, Self.reach, Self.reach] + between + near).sorted() {
+            let burst = Int(clamping: limit.burst)
+            let cost = [0, 1, burst / 2, burst - 1, burst].randomElement(using: &dice) ?? 1
+            Self.expect(state.attempt(Cardinal(UInt(cost)), at: Moment(offset)), of: cost, at: Moment(offset), under: limit, in: &bucket)
+        }
+    }
+
+    @Test
+    func `an instant further off than a limit can count from is read as the furthest, so a key never gets more`() throws {
+        let limit = try Throttle(2, per: .seconds(10))
+        var state = Throttle.State<Moment>([limit])
+        #expect(state.attempt(2, at: Moment(0)).admitted)
+        let late = state.attempt(2, at: Moment(.max))
+        #expect(late.admitted)
+        #expect(late.full == Moment(Self.reach + limit.recovery.attoseconds))
+        #expect(state.attempt(at: Moment(.max)).verdict == .refused(retry: Moment(Self.reach + limit.recovery.attoseconds / 2)))
+        #expect(state.attempt(at: Moment(-.max)).verdict == .refused(retry: Moment(Self.reach + limit.recovery.attoseconds / 2)))
     }
 
     @Test(arguments: try limits(), [UInt64](0..<6))

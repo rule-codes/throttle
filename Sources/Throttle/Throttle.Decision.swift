@@ -14,12 +14,12 @@ extension Throttle {
                 if reading.admitted {
                     .admitted
                 } else if let retry = reading.retry {
-                    .refused(retry: origin.advanced(by: Duration(attoseconds: retry)))
+                    .refused(retry: Throttle.instant(from: origin, after: retry))
                 } else {
                     .impossible
                 }
-            self.remaining = unlimited ? .max : Cardinal(UInt(reading.remaining))
-            self.full = origin.advanced(by: Duration(attoseconds: reading.full))
+            self.remaining = unlimited ? .max : Cardinal(UInt(truncatingIfNeeded: reading.remaining))
+            self.full = Throttle.instant(from: origin, after: reading.full)
         }
     }
 }

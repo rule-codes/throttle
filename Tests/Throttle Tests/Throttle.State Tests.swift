@@ -113,6 +113,13 @@ extension `Throttle Tests`.`A key under several limits, holds and strikes` {
     func `a backoff doubles from its first delay and stops at its ceiling`() throws {
         #expect(throws: Throttle.Error.nonpositive) { try Throttle.Backoff(first: .zero, ceiling: .seconds(1)) }
         #expect(throws: Throttle.Error.inverted) { try Throttle.Backoff(first: .seconds(2), ceiling: .seconds(1)) }
+        let most = Duration(attoseconds: .max / 4)
+        #expect(throws: Throttle.Error.overflow) {
+            try Throttle.Backoff(first: .seconds(1), ceiling: most + Duration(attoseconds: 1))
+        }
+        #expect(try Throttle.Backoff(first: most, ceiling: most).delay(after: 1) == most)
+        #expect(try Throttle.Backoff(first: Duration(attoseconds: 1), ceiling: most).delay(after: 125) == Duration(attoseconds: 1 << 124))
+        #expect(try Throttle.Backoff(first: Duration(attoseconds: 1), ceiling: most).delay(after: 126) == most)
         let backoff = try Throttle.Backoff(first: .milliseconds(250), ceiling: .seconds(60))
         #expect(backoff.delay(after: 0) == .zero)
         #expect(backoff.delay(after: 1) == .milliseconds(250))
@@ -121,5 +128,23 @@ extension `Throttle Tests`.`A key under several limits, holds and strikes` {
         #expect(backoff.delay(after: 9) == .seconds(60))
         #expect(backoff.delay(after: 200) == .seconds(60))
         #expect(backoff.delay(after: .max) == .seconds(60))
+    }
+
+    @Test
+    func `a strike without a backoff holds nobody and names no instant`() throws {
+        var state = Throttle.State<Moment>([try Throttle(2, per: .seconds(10))])
+        #expect(state.penalise(at: Self.second(0)) == nil)
+        #expect(state.attempt(2, at: Self.second(0)).admitted)
+    }
+
+    @Test
+    func `the longest backoff and the furthest hold still decide`() throws {
+        let most = Duration(attoseconds: .max / 4)
+        var state = Throttle.State<Moment>([], backoff: try Throttle.Backoff(first: most, ceiling: most))
+        #expect(state.penalise(at: Self.second(0)) == Moment(most.attoseconds))
+        #expect(state.penalise(at: Moment(.max)) == Moment(most.attoseconds * 2))
+        state.hold(until: Moment(.max), at: Self.second(0))
+        #expect(state.attempt(at: Moment(-.max)).verdict == .refused(retry: Moment(.max)))
+        #expect(state.penalise(at: Moment(-.max)) == Moment(.max))
     }
 }
