@@ -8,7 +8,7 @@
   },
   {
     "place": "Sources/Throttle/Throttle.Table.swift Throttle.Table.update call",
-    "digest": "a35bf4360ec0c62f",
+    "digest": "4dded2f59570247d",
     "claim": "unnoticeable",
     "reason": "Without this call the row of a key that is not kept stays behind at the end of the stamps. No entry of `index` names it and the next row starts after it, so every decision and the count are the same; only memory is freed later, at the next turn.",
     "writer": 9893
@@ -172,6 +172,13 @@
     "digest": "7b389c1c0d3752e0-834c19092208d929",
     "claim": "precondition",
     "reason": "The instants must be ones whose distance the caller's own type can count, and the instant the decision names must have a value in it: InstantProtocol fixes duration(to:) and advanced(by:), which can neither throw nor return nothing. Exit tests hold both boundaries.",
+    "writer": 9893
+  },
+  {
+    "place": "Sources/Throttle/Throttle.Backoff.swift Throttle.Backoff.delay comparison",
+    "digest": "3fa403a1fdad0dea",
+    "claim": "unnoticeable",
+    "reason": "At 126 doublings the branch that is skipped gives the same: a first delay of at least 1 attosecond, 2^126 times over, overflows or is above every ceiling, which `init(first:ceiling:)` keeps at Int128.max / 4 or below, so the result is the ceiling either way.",
     "writer": 9893
   }
 ]

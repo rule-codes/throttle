@@ -126,6 +126,7 @@ extension `Throttle Tests`.`A key under several limits, holds and strikes` {
         #expect(backoff.delay(after: 4) == .seconds(2))
         #expect(backoff.delay(after: 8) == .seconds(32))
         #expect(backoff.delay(after: 9) == .seconds(60))
+        #expect(backoff.delay(after: 100) == .seconds(60))
         #expect(backoff.delay(after: 200) == .seconds(60))
         #expect(backoff.delay(after: .max) == .seconds(60))
     }
