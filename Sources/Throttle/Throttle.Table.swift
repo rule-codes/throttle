@@ -97,12 +97,13 @@ extension Throttle.Table {
 
 extension Throttle.Table {
     @inlinable
+    @inline(__always)
     mutating func settle(_ instant: Instant) -> (origin: Instant, now: Int128) {
         guard let origin else {
             self.origin = instant
             return (instant, 0)
         }
-        let now = max(latest, Throttle.present(from: origin, at: instant))
+        let now = min(max(latest, Throttle.elapsed(from: origin, to: instant)), Throttle.reach)
         latest = now
         if now >= due { turn(at: now) }
         return (origin, now)
@@ -120,6 +121,7 @@ extension Throttle.Table {
     }
 
     @inlinable
+    @inline(__always)
     mutating func update<Result>(
         _ key: Key,
         at now: Int128,

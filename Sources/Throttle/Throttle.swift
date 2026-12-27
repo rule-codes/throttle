@@ -146,7 +146,7 @@ extension Throttle {
 
     @inlinable
     static func strikes(at now: Int128, under backoff: Backoff?, given stamp: Stamp) -> Int64 {
-        guard let backoff, now &- min(now, stamp.instant) < backoff.ceiling.attoseconds else { return 0 }
+        guard let backoff, now &- backoff.ceiling.attoseconds < stamp.instant else { return 0 }
         return stamp.part
     }
 
