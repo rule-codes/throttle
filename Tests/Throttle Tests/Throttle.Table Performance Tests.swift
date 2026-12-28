@@ -1,3 +1,4 @@
+import Random
 import Testing
 import Throttle
 
@@ -31,7 +32,7 @@ extension `Throttle Tests`.Performance {
     @Test(arguments: [1, 2])
     func `decisions a second by a table that holds a million keys`(limits: Int) throws {
         var table = Throttle.Table<UInt64, Moment>(Array(try Self.limits().prefix(limits)))
-        var dice = Dice(seed: 1)
+        var dice = Random.Splitmix64(dice: 1)
         for key in Array(0..<UInt64(Self.keys)) { _ = table.attempt(for: key, at: Moment(0)) }
         #expect(table.count == Self.keys)
         let picks = (0..<Self.decisions).map { _ in UInt64.random(in: 0..<UInt64(Self.keys), using: &dice) }

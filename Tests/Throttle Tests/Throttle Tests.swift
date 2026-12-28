@@ -1,3 +1,4 @@
+import Random
 import Rational
 import Testing
 import Throttle
@@ -49,7 +50,7 @@ extension `Throttle Tests`.`A limit admits a rate and a burst, exactly` {
         limit: Throttle,
         seed: UInt64
     ) throws {
-        var dice = Dice(seed: seed)
+        var dice = Random.Splitmix64(dice: seed)
         var bucket = try Bucket(limit)
         var state = Throttle.State<Moment>([limit])
         for (instant, cost) in dice.arrivals(250, under: limit) {
@@ -101,7 +102,7 @@ extension `Throttle Tests`.`A limit admits a rate and a burst, exactly` {
         limit: Throttle,
         seed: UInt64
     ) throws {
-        var dice = Dice(seed: seed)
+        var dice = Random.Splitmix64(dice: seed)
         var bucket = try Bucket(limit)
         var state = Throttle.State<Moment>([limit])
         let between = (0..<60).map { _ in Int128.random(in: 0...Self.reach, using: &dice) }
@@ -130,7 +131,7 @@ extension `Throttle Tests`.`A limit admits a rate and a burst, exactly` {
         limit: Throttle,
         seed: UInt64
     ) throws {
-        var dice = Dice(seed: seed)
+        var dice = Random.Splitmix64(dice: seed)
         var state = Throttle.State<Moment>([limit])
         let rate = try Bucket(limit).rate
         let burst = Rational(Int(clamping: limit.burst))

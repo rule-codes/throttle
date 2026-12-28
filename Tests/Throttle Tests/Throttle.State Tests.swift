@@ -1,3 +1,4 @@
+import Random
 import Testing
 import Throttle
 
@@ -16,7 +17,7 @@ extension `Throttle Tests`.`A key under several limits, holds and strikes` {
             Throttle(12, per: .seconds(600), burst: 9),
             Throttle(3, per: .seconds(7), burst: 4),
         ]
-        var dice = Dice(seed: seed)
+        var dice = Random.Splitmix64(dice: seed)
         var joint = Throttle.State<Moment>(limits)
         var alone = limits.map { Throttle.State<Moment>([$0]) }
         var blockers: Set<Int> = []

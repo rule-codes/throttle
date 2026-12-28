@@ -1,3 +1,4 @@
+import Random
 import Testing
 import Throttle
 
@@ -16,7 +17,7 @@ extension `Throttle Tests`.`A table keeps many keys and forgets the idle ones` {
         let limits = try Self.limits()
         let backoff = try Throttle.Backoff(first: .seconds(1), ceiling: .seconds(60))
         let horizon = Duration.seconds(720).attoseconds
-        var dice = Dice(seed: seed)
+        var dice = Random.Splitmix64(dice: seed)
         var table = Throttle.Table<Int, Moment>(limits, backoff: backoff)
         var kept: [Int: Throttle.State<Moment>] = [:]
         var now = Int128(0)
