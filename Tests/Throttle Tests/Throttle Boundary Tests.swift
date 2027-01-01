@@ -1,4 +1,5 @@
 #if os(macOS) || os(Linux) || os(Windows)
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Throttle
 
@@ -19,7 +20,7 @@
             #expect(table.attempt(for: 1, at: Moment(0)).admitted)
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `one attosecond more stops the process`() async {
             await #expect(processExitsWith: .failure) {
                 var state = Throttle.State<Moment>([])
@@ -41,7 +42,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `the last instant of the type is named, and one past it stops the process`() async throws {
             let limit = try Throttle(1, per: .seconds(1))
             var state = Throttle.State<Moment>([limit])

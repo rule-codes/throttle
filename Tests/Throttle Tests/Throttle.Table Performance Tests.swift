@@ -29,7 +29,7 @@ extension `Throttle Tests`.Performance {
         print("benchmark: \(name): \(count) decisions in \(seconds) s: \(Int(rate)) decisions a second, \(Int(each)) ns each")
     }
 
-    @Test(arguments: [1, 2])
+    @Test(.bug("https://github.com/rule-codes/Issues/issues/441"), arguments: [1, 2])
     func `decisions a second by a table that holds a million keys`(limits: Int) throws {
         var table = Throttle.Table<UInt64, Moment>(Array(try Self.limits().prefix(limits)))
         var dice = Random.Splitmix64(dice: 1)
@@ -48,7 +48,7 @@ extension `Throttle Tests`.Performance {
         Self.report("table, \(limits) limit(s), \(Self.keys) keys, steady", Self.decisions, in: elapsed)
     }
 
-    @Test
+    @Test(.bug("https://github.com/rule-codes/Issues/issues/441"))
     func `decisions a second by a table whose every key is new, with a million kept and the idle forgotten`() throws {
         var table = Throttle.Table<UInt64, Moment>([try Throttle(5, per: .seconds(60))])
         let step = Duration.seconds(60).attoseconds / Int128(Self.keys)
