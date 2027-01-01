@@ -2,12 +2,10 @@ import Random
 import Testing
 import Throttle
 
-extension `Throttle Tests` {
-    @Suite(.serialized)
-    struct Performance {}
-}
+@Suite
+struct `Throttle.Table Performance Tests` {}
 
-extension `Throttle Tests`.Performance {
+extension `Throttle.Table Performance Tests` {
     static let keys = 1_000_000
 
     static var decisions: Int {
